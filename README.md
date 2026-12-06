@@ -1,6 +1,6 @@
-# Cravely — Authentication milestone
+# Cravely — Food discovery
 
-This first feature milestone adds validated sign-in, simulated account registration, and secure storage for the DummyJSON access token.
+Cravely supports validated DummyJSON sign-in, simulated account registration, secure token storage, and recipe discovery with debounced Smart Search.
 
 ## Run
 
@@ -10,9 +10,13 @@ This first feature milestone adds validated sign-in, simulated account registrat
 
 Registration uses DummyJSON's simulated `POST /users/add` endpoint, then returns to the sign-in form.
 
+After sign-in, Smart Search opens. Search waits 400 ms after typing before querying TheMealDB; category chips filter the results, and unmatched searches show an empty state.
+
 ## Validation
 
 - Username and password inputs use Zod schemas and React Hook Form.
 - Authentication calls are isolated in `src/api/auth.ts`.
 - The access token is saved with Expo SecureStore and removed on sign out.
-- Run `npm run typecheck`, `npm test`, and `npm run lint` to check the code.
+- Search and recipe-category requests are isolated in `src/api/meals.ts`.
+- File-based routes are in `src/app/`; `search` is the Smart Search screen.
+- Run `npx tsc --noEmit`, `npm test`, and `npm run lint` to check the code.
