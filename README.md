@@ -10,7 +10,7 @@ Cravely supports validated DummyJSON sign-in, simulated account registration, se
 
 Registration uses DummyJSON's simulated `POST /users/add` endpoint, then returns to the sign-in form.
 
-After sign-in, Smart Search opens. Search waits 400 ms after typing before querying TheMealDB; category chips filter the results, and unmatched searches show an empty state.
+After sign-in, Discover and Saved tabs are available. Smart Search waits 400 ms after typing before querying TheMealDB; category chips filter results, and unmatched searches show an empty state. Tap a recipe heart to save or remove it; Saved recipes persist across app restarts.
 
 ## Validation
 
@@ -19,4 +19,5 @@ After sign-in, Smart Search opens. Search waits 400 ms after typing before query
 - The access token is saved with Expo SecureStore and removed on sign out.
 - Search and recipe-category requests are isolated in `src/api/meals.ts`.
 - File-based routes are in `src/app/`; `search` is the Smart Search screen.
+- Favourites are managed with Redux Toolkit and persisted in AsyncStorage.
 - Run `npx tsc --noEmit`, `npm test`, and `npm run lint` to check the code.
