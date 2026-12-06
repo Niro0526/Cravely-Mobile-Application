@@ -1,4 +1,4 @@
-import SmartSearchScreen from '../features/search/SmartSearchScreen';
+import SmartSearchScreen from '../../features/search/SmartSearchScreen';
 
 export default function SearchRoute() {
   return <SmartSearchScreen />;
