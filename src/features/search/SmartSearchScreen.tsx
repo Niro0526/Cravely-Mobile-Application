@@ -77,7 +77,7 @@ export default function SmartSearchScreen() {
         <View style={styles.resultRow}><Text style={styles.resultTitle}>{query ? 'Search results' : `${category} recipes`}</Text><Text style={styles.resultSubtitle}>{subtitle}</Text></View>
       </>}
       ListEmptyComponent={loading ? <View style={styles.empty}><ActivityIndicator size="large" color={theme.colors.green} /><Text style={styles.emptyText}>Finding something delicious…</Text></View> : error ? <View style={styles.empty}><View style={styles.emptyIcon}><Feather name="cloud-off" size={22} color={theme.colors.green} /></View><Text style={styles.emptyTitle}>Couldn’t load recipes</Text><Text style={styles.emptyText}>{error}</Text><Pressable style={styles.retry} onPress={() => setReloadKey((key) => key + 1)}><Text style={styles.retryText}>Try again</Text></Pressable></View> : <View style={styles.empty}><View style={styles.emptyIcon}><Feather name="search" size={22} color={theme.colors.green} /></View><Text style={styles.emptyTitle}>No recipes found</Text><Text style={styles.emptyText}>Try another name or choose a different category.</Text></View>}
-      renderItem={({ item, index }) => <RecipeCard meal={item} index={index} saved={favourites.some((meal) => meal.idMeal === item.idMeal)} onToggle={() => dispatch(toggleFavourite(item))} />}
+      renderItem={({ item, index }) => <RecipeCard meal={item} index={index} saved={favourites.some((meal) => meal.idMeal === item.idMeal)} onToggle={() => dispatch(toggleFavourite(item))} onPress={() => router.push(`/recipe/${item.idMeal}`)} />}
     />
   </View>;
 }

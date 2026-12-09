@@ -1,6 +1,7 @@
 import React from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import RecipeCard from '../search/RecipeCard';
 import { toggleFavourite } from './favouritesSlice';
@@ -17,7 +18,7 @@ export default function FavouritesScreen() {
       contentContainerStyle={styles.content}
       ListHeaderComponent={<View style={styles.header}><Text style={styles.eyebrow}>YOUR LITTLE COLLECTION</Text><Text style={styles.title}>Saved recipes</Text><Text style={styles.subtitle}>Keep all the good ideas close.</Text></View>}
       ListEmptyComponent={<View style={styles.empty}><View style={styles.emptyIcon}><Feather name="heart" size={23} color={theme.colors.green} /></View><Text style={styles.emptyTitle}>Nothing saved yet</Text><Text style={styles.emptyText}>Tap the heart on a recipe to keep it here for later.</Text></View>}
-      renderItem={({ item, index }) => <RecipeCard meal={item} index={index} saved onToggle={() => dispatch(toggleFavourite(item))} />}
+      renderItem={({ item, index }) => <RecipeCard meal={item} index={index} saved onToggle={() => dispatch(toggleFavourite(item))} onPress={() => router.push(`/recipe/${item.idMeal}`)} />}
     />
   </View>;
 }
