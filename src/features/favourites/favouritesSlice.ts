@@ -9,10 +9,17 @@ const favouritesSlice = createSlice({
   name: 'favourites',
   initialState: [] as MealSummary[],
   reducers: {
-    hydrateFavourites: (_state, action: PayloadAction<MealSummary[]>) => uniqueById(action.payload),
-    toggleFavourite: (state, action: PayloadAction<MealSummary>) => {
-      const exists = state.some((meal) => meal.idMeal === action.payload.idMeal);
-      if (exists) return state.filter((meal) => meal.idMeal !== action.payload.idMeal);
+    hydrateFavourites(_state, action: PayloadAction<MealSummary[]>) {
+      return uniqueById(action.payload);
+    },
+    toggleFavourite(state, action: PayloadAction<MealSummary>) {
+      const mealId = action.payload.idMeal;
+      const isSaved = state.some((meal) => meal.idMeal === mealId);
+
+      if (isSaved) {
+        return state.filter((meal) => meal.idMeal !== mealId);
+      }
+
       state.push(action.payload);
     },
   },

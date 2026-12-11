@@ -1,91 +1,426 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Text, TextInput, View,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchCategories, fetchMeals } from '../../api/meals';
-import RecipeCard from './RecipeCard';
 import { toggleFavourite } from '../favourites/favouritesSlice';
 import type { AppDispatch, RootState } from '../../store';
 import { theme } from '../../theme';
 import { debounce } from './debounce';
-import type { MealSummary } from './types';
+import RecipeCard from './RecipeCard';
+import { loadCategories, loadSearchResults } from './searchSlice';
 
 export default function SmartSearchScreen() {
-  const [categories, setCategories] = useState<string[]>(['Chicken', 'Seafood', 'Vegetarian', 'Dessert']);
   const [category, setCategory] = useState('Chicken');
   const [searchText, setSearchText] = useState('');
   const [query, setQuery] = useState('');
-  const [meals, setMeals] = useState<MealSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
+  const searchState = useSelector((state: RootState) => state.search);
   const favourites = useSelector((state: RootState) => state.favourites);
-  const debouncedSearch = useMemo(() => debounce((value: string) => setQuery(value), 400), []);
+  const user = useSelector((state: RootState) => state.auth.user);
+  const debouncedSearch = useMemo(
+    () => debounce((value: string) => setQuery(value), 400),
+    [],
+  );
 
   useEffect(() => () => debouncedSearch.cancel(), [debouncedSearch]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchCategories(controller.signal).then(setCategories).catch(() => undefined);
-    return () => controller.abort();
-  }, []);
+    const request = dispatch(loadCategories());
+    return () => request.abort();
+  }, [dispatch]);
 
   useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const startRequest = setTimeout(() => {
-      setLoading(true);
-      setError('');
-      fetchMeals(category, query, controller.signal).then((items) => {
-        if (active) setMeals(items);
-      }).catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Something went wrong.');
-      }).finally(() => {
-        if (active) setLoading(false);
-      });
-    }, 0);
-    return () => { active = false; controller.abort(); clearTimeout(startRequest); };
-  }, [category, query, reloadKey]);
+    const request = dispatch(loadSearchResults({ category, query }));
+    return () => request.abort();
+  }, [category, query, reloadKey, dispatch]);
 
-  const signOut = useCallback(async () => {
-    await SecureStore.deleteItemAsync('cravely-access-token');
-    router.replace('/');
-  }, []);
+  const subtitle = query
+    ? `${searchState.meals.length} matches for “${query}”`
+    : `${searchState.meals.length} ideas for your next meal`;
 
-  const subtitle = query ? `${meals.length} matches for “${query}”` : `${meals.length} ideas for your next meal`;
-  return <View style={styles.screen}>
-    <FlatList
-      data={meals}
-      keyExtractor={(item) => item.idMeal}
-      contentContainerStyle={styles.listContent}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => setReloadKey((key) => key + 1)} tintColor={theme.colors.green} />}
-      ListHeaderComponent={<>
-        <View style={styles.topBar}>
-          <View><Text style={styles.brand}>cravely</Text><Text style={styles.eyebrow}>YOUR DAILY SERVING</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} onPress={() => void signOut()} style={styles.signOut}><Feather name="log-out" size={18} color={theme.colors.green} /></Pressable>
-        </View>
-        <View style={styles.hero}><Text style={styles.heroLabel}>DISCOVER SOMETHING DELICIOUS</Text><Text style={styles.title}>What sounds good?</Text><Text style={styles.subtitle}>A little inspiration goes a long way.</Text></View>
-        <View style={styles.searchBox}><Feather name="search" size={19} color={theme.colors.muted} /><TextInput accessibilityLabel="Search recipes" value={searchText} onChangeText={(value) => { setSearchText(value); debouncedSearch(value); }} placeholder="Search recipes by name" placeholderTextColor="#9AA299" style={styles.searchInput} returnKeyType="search" />{searchText ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => { setSearchText(''); debouncedSearch(''); }}><Feather name="x-circle" size={18} color={theme.colors.muted} /></Pressable> : null}</View>
-        <View style={styles.chipHeader}><Text style={styles.chipTitle}>Browse by category</Text><Text style={styles.chipHint}>FILTER</Text></View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>{categories.map((item) => <Pressable accessibilityRole="button" accessibilityState={{ selected: item === category }} key={item} onPress={() => setCategory(item)} style={[styles.chip, item === category && styles.chipActive]}><Text style={[styles.chipText, item === category && styles.chipTextActive]}>{item}</Text></Pressable>)}</ScrollView>
-        <View style={styles.resultRow}><Text style={styles.resultTitle}>{query ? 'Search results' : `${category} recipes`}</Text><Text style={styles.resultSubtitle}>{subtitle}</Text></View>
-      </>}
-      ListEmptyComponent={loading ? <View style={styles.empty}><ActivityIndicator size="large" color={theme.colors.green} /><Text style={styles.emptyText}>Finding something delicious…</Text></View> : error ? <View style={styles.empty}><View style={styles.emptyIcon}><Feather name="cloud-off" size={22} color={theme.colors.green} /></View><Text style={styles.emptyTitle}>Couldn’t load recipes</Text><Text style={styles.emptyText}>{error}</Text><Pressable style={styles.retry} onPress={() => setReloadKey((key) => key + 1)}><Text style={styles.retryText}>Try again</Text></Pressable></View> : <View style={styles.empty}><View style={styles.emptyIcon}><Feather name="search" size={22} color={theme.colors.green} /></View><Text style={styles.emptyTitle}>No recipes found</Text><Text style={styles.emptyText}>Try another name or choose a different category.</Text></View>}
-      renderItem={({ item, index }) => <RecipeCard meal={item} index={index} saved={favourites.some((meal) => meal.idMeal === item.idMeal)} onToggle={() => dispatch(toggleFavourite(item))} onPress={() => router.push(`/recipe/${item.idMeal}`)} />}
-    />
-  </View>;
+  function handleSearchChange(value: string) {
+    setSearchText(value);
+    debouncedSearch(value);
+  }
+
+  function clearSearch() {
+    setSearchText('');
+    debouncedSearch('');
+  }
+
+  function retry() {
+    setReloadKey((key) => key + 1);
+  }
+
+  function openRecipe(id: string) {
+    router.push(`/recipe/${id}`);
+  }
+
+  function toggleRecipeFavourite(meal: (typeof searchState.meals)[number]) {
+    dispatch(toggleFavourite(meal));
+  }
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={searchState.meals}
+        keyExtractor={(meal) => meal.idMeal}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingTop: insets.top + theme.spacing.md },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={searchState.mealsLoading}
+            onRefresh={retry}
+            tintColor={theme.colors.primary}
+          />
+        }
+        ListHeaderComponent={
+          <>
+            <View style={styles.topBar}>
+              <View style={styles.brandLockup}>
+                <Image
+                  source={require('../../../assets/cravely-mark.png')}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+                <View>
+                  <Text style={styles.brand}>cravely</Text>
+                  <Text style={styles.eyebrow}>
+                    {user ? `WELCOME, ${user.firstName.toUpperCase()}` : 'YOUR DAILY SERVING'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.hero}>
+              <Text style={styles.heroLabel}>DISCOVER SOMETHING DELICIOUS</Text>
+              <Text style={styles.title}>What sounds good?</Text>
+              <Text style={styles.subtitle}>A little inspiration goes a long way.</Text>
+            </View>
+
+            <View style={styles.searchBox}>
+              <Feather name="search" size={19} color={theme.colors.muted} />
+              <TextInput
+                accessibilityLabel="Search recipes"
+                value={searchText}
+                onChangeText={handleSearchChange}
+                placeholder="Search recipes by name"
+                placeholderTextColor={theme.colors.searchPlaceholder}
+                style={styles.searchInput}
+                returnKeyType="search"
+              />
+              {searchText ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                  onPress={clearSearch}
+                  style={styles.clearButton}
+                >
+                  <Feather name="x-circle" size={18} color={theme.colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View style={styles.chipHeader}>
+              <Text style={styles.chipTitle}>Browse by category</Text>
+              <Text style={styles.chipHint}>FILTER</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              {searchState.categories.map((item) => {
+                const selected = item === category;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={item}
+                    onPress={() => setCategory(item)}
+                    style={[styles.chip, selected && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                      {item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.resultRow}>
+              <Text style={styles.resultTitle}>
+                {query ? 'Search results' : `${category} recipes`}
+              </Text>
+              <Text style={styles.resultSubtitle}>{subtitle}</Text>
+            </View>
+            {searchState.mealsError && searchState.meals.length > 0 ? (
+              <View style={styles.inlineError}>
+                <Text style={styles.inlineErrorText}>{searchState.mealsError}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={retry}
+                  style={styles.inlineRetry}
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
+          searchState.mealsLoading ? (
+            <View style={styles.empty}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text style={styles.emptyText}>Finding something delicious…</Text>
+            </View>
+          ) : searchState.mealsError ? (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <Feather name="cloud-off" size={22} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>Couldn’t load recipes</Text>
+              <Text style={styles.emptyText}>{searchState.mealsError}</Text>
+              <Pressable style={styles.retry} onPress={retry}>
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <Feather name="search" size={22} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No recipes found</Text>
+              <Text style={styles.emptyText}>
+                Try another name or choose a different category.
+              </Text>
+            </View>
+          )
+        }
+        renderItem={({ item, index }) => (
+          <RecipeCard
+            meal={item}
+            index={index}
+            saved={favourites.some((meal) => meal.idMeal === item.idMeal)}
+            onToggle={() => toggleRecipeFavourite(item)}
+            onPress={() => openRecipe(item.idMeal)}
+          />
+        )}
+      />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.colors.canvas }, listContent: { paddingHorizontal: 19, paddingBottom: 28 },
-  topBar: { paddingTop: 19, paddingBottom: 15, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, brand: { color: theme.colors.ink, fontSize: 22, fontWeight: '800', letterSpacing: -1 }, eyebrow: { color: theme.colors.green, fontSize: 9, letterSpacing: 1.6, fontWeight: '800', marginTop: 3 }, signOut: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.paleGreen },
-  hero: { paddingTop: 10, paddingBottom: 21 }, heroLabel: { color: theme.colors.orange, fontSize: 9, fontWeight: '800', letterSpacing: 1.5 }, title: { color: theme.colors.ink, fontSize: 30, lineHeight: 36, letterSpacing: -1, fontWeight: '800', marginTop: 7 }, subtitle: { color: theme.colors.muted, fontSize: 13, marginTop: 5 },
-  searchBox: { minHeight: 50, borderRadius: 14, borderColor: theme.colors.line, borderWidth: 1, backgroundColor: theme.colors.paper, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13 }, searchInput: { flex: 1, color: theme.colors.ink, fontSize: 13, paddingVertical: 10 }, chipHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 }, chipTitle: { color: theme.colors.ink, fontWeight: '800', fontSize: 14 }, chipHint: { color: theme.colors.muted, fontSize: 9, letterSpacing: 1, fontWeight: '800' }, chipRow: { gap: 8, paddingTop: 11, paddingBottom: 21 }, chip: { minHeight: 42, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: 'white', justifyContent: 'center' }, chipActive: { backgroundColor: theme.colors.green, borderColor: theme.colors.green }, chipText: { color: theme.colors.muted, fontSize: 11, fontWeight: '700' }, chipTextActive: { color: 'white' }, resultRow: { marginBottom: 12 }, resultTitle: { color: theme.colors.ink, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 }, resultSubtitle: { color: theme.colors.muted, fontSize: 11, marginTop: 4 },
-  empty: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 31, paddingVertical: 34 }, emptyIcon: { height: 48, width: 48, borderRadius: 17, backgroundColor: theme.colors.paleGreen, alignItems: 'center', justifyContent: 'center' }, emptyTitle: { color: theme.colors.ink, fontSize: 16, fontWeight: '800', marginTop: 11 }, emptyText: { color: theme.colors.muted, textAlign: 'center', fontSize: 12, lineHeight: 18, marginTop: 6 }, retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, marginTop: 9 }, retryText: { color: theme.colors.green, fontWeight: '800', fontSize: 12 },
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.canvas,
+  },
+  listContent: {
+    paddingHorizontal: theme.spacing.page,
+    paddingBottom: theme.spacing.lg,
+  },
+  topBar: {
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.mdWide,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandLockup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  brandLogo: {
+    width: 36,
+    height: 36,
+  },
+  brand: {
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.brandSmall,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.tight,
+  },
+  eyebrow: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.size.micro,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.wide,
+    marginTop: theme.spacing.micro,
+  },
+  hero: {
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.card,
+  },
+  heroLabel: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.size.micro,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.label,
+  },
+  title: {
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.heading,
+    lineHeight: theme.typography.lineHeight.heading,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.tight,
+    marginTop: theme.spacing.smSmall,
+  },
+  subtitle: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.size.body,
+    marginTop: theme.spacing.xsSmall,
+  },
+  searchBox: {
+    minHeight: 50,
+    paddingHorizontal: theme.spacing.mdCompact,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.paper,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    borderRadius: theme.radius.md,
+  },
+  searchInput: {
+    flex: 1,
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.body,
+    paddingVertical: theme.spacing.sm,
+  },
+  clearButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: theme.spacing.lg,
+  },
+  chipTitle: {
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.bodyLarge,
+    fontWeight: theme.typography.weight.heavy,
+  },
+  chipHint: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.size.micro,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.micro,
+  },
+  chipRow: {
+    gap: theme.spacing.smCompact,
+    paddingTop: theme.spacing.smPlus,
+    paddingBottom: theme.spacing.card,
+  },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.mdPlus,
+    justifyContent: 'center',
+    backgroundColor: theme.colors.paper,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    borderRadius: theme.radius.chip,
+  },
+  chipActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  chipText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.size.caption,
+    fontWeight: theme.typography.weight.bold,
+  },
+  chipTextActive: {
+    color: theme.colors.paper,
+  },
+  resultRow: {
+    marginBottom: theme.spacing.mdSmall,
+  },
+  resultTitle: {
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.section,
+    fontWeight: theme.typography.weight.heavy,
+    letterSpacing: theme.typography.tracking.section,
+  },
+  resultSubtitle: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.size.caption,
+    marginTop: theme.spacing.xxs,
+  },
+  inlineError: {
+    paddingHorizontal: theme.spacing.mdPlus,
+    paddingVertical: theme.spacing.sm,
+    marginBottom: theme.spacing.mdSmall,
+    backgroundColor: theme.colors.errorSurface,
+    borderRadius: theme.radius.control,
+  },
+  inlineErrorText: {
+    color: theme.colors.danger,
+    fontSize: theme.typography.size.small,
+    lineHeight: theme.typography.lineHeight.compact,
+  },
+  inlineRetry: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+  },
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xlWide,
+    paddingVertical: theme.spacing.xxlSmall,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.paleOrange,
+    borderRadius: theme.radius.lgSmall,
+  },
+  emptyTitle: {
+    color: theme.colors.ink,
+    fontSize: theme.typography.size.headingSmall,
+    fontWeight: theme.typography.weight.heavy,
+    marginTop: theme.spacing.smPlus,
+  },
+  emptyText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.size.small,
+    lineHeight: theme.typography.lineHeight.compact,
+    textAlign: 'center',
+    marginTop: theme.spacing.xs,
+  },
+  retry: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.mdPlus,
+    marginTop: theme.spacing.smTight,
+  },
+  retryText: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.size.small,
+    fontWeight: theme.typography.weight.heavy,
+  },
 });
