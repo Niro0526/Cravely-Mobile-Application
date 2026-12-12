@@ -14,6 +14,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { theme } from '../../theme';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store';
 
 type FavouriteButtonProps = {
   saved: boolean;
@@ -30,6 +32,9 @@ export default function FavouriteButton({
   style,
   size = 19,
 }: FavouriteButtonProps) {
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  void themeMode;
+  const styles = makeStyles();
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
@@ -65,7 +70,7 @@ export default function FavouriteButton({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles() { return StyleSheet.create({
   button: {
     width: 44,
     height: 44,
@@ -73,4 +78,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: theme.radius.md,
   },
-});
+}); }

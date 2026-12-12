@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,10 +14,10 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { toggleFavourite } from '../favourites/favouritesSlice';
+import { toggleFavouriteWithUndo } from '../favourites/toggleFavouriteWithUndo';
 import FavouriteButton from '../favourites/FavouriteButton';
 import type { AppDispatch, RootState } from '../../store';
-import { theme } from '../../theme';
+import { applyThemeMode, theme } from '../../theme';
 import { loadRecipeDetails } from './recipeSlice';
 
 type Ingredient = {
@@ -29,6 +31,9 @@ export default function RecipeDetailsScreen() {
   const dispatch = useDispatch<AppDispatch>();
   const favourites = useSelector((state: RootState) => state.favourites);
   const entry = useSelector((state: RootState) => state.recipe.byId[id]);
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  applyThemeMode(themeMode);
+  const styles = makeStyles();
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -71,14 +76,16 @@ export default function RecipeDetailsScreen() {
   function toggleSave() {
     if (!meal) return;
 
-    dispatch(
-      toggleFavourite({
+    toggleFavouriteWithUndo(
+      dispatch,
+      {
         idMeal: meal.idMeal,
         strMeal: meal.strMeal,
         strMealThumb: meal.strMealThumb,
         strCategory: meal.strCategory,
         strArea: meal.strArea,
-      }),
+      },
+      saved,
     );
   }
 
@@ -142,13 +149,51 @@ export default function RecipeDetailsScreen() {
 
           <IngredientsSection ingredients={ingredients} />
           <InstructionsSection instructions={instructions} />
+          <RecipeLinks id={meal.idMeal} title={meal.strMeal} source={meal.strSource} youtube={meal.strYoutube} />
         </ScrollView>
       ) : null}
     </View>
   );
 }
 
+function RecipeLinks({ id, title, source, youtube }: { id: string; title: string; source?: string; youtube?: string }) {
+  const styles = makeStyles();
+  const sourceUrl = normalizeExternalUrl(source) ?? `https://www.themealdb.com/meal.php?c=${encodeURIComponent(id)}`;
+  const youtubeUrl = normalizeExternalUrl(youtube) ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} recipe`)}`;
+  async function openRecipeLink(url: string) {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Could not open link', 'Please try opening this recipe link again later.');
+    }
+  }
+
+  return (
+    <View style={styles.linksSection}>
+      <Text style={styles.sectionTitle}>More about this recipe</Text>
+      <Pressable accessibilityRole="link" onPress={() => void openRecipeLink(sourceUrl)} style={styles.recipeLink}>
+        <Feather name="external-link" size={17} color={theme.colors.primary} />
+        <Text style={styles.recipeLinkText}>Open recipe source</Text>
+        <Feather name="arrow-up-right" size={16} color={theme.colors.primary} />
+      </Pressable>
+      <Pressable accessibilityRole="link" onPress={() => void openRecipeLink(youtubeUrl)} style={styles.recipeLink}>
+        <Feather name="youtube" size={17} color={theme.colors.primary} />
+        <Text style={styles.recipeLinkText}>Watch recipe video</Text>
+        <Feather name="arrow-up-right" size={16} color={theme.colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
+function normalizeExternalUrl(value?: string) {
+  const candidate = value?.trim();
+  if (!candidate) return undefined;
+  if (/^https?:\/\//i.test(candidate)) return candidate;
+  return /^[\w.-]+\.[a-z]{2,}/i.test(candidate) ? `https://${candidate}` : undefined;
+}
+
 function LoadingState() {
+  const styles = makeStyles();
   return (
     <View style={styles.state}>
       <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -158,6 +203,7 @@ function LoadingState() {
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const styles = makeStyles();
   return (
     <View style={styles.state}>
       <View style={styles.stateIcon}>
@@ -173,6 +219,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 }
 
 function IngredientsSection({ ingredients }: { ingredients: Ingredient[] }) {
+  const styles = makeStyles();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeading}>
@@ -195,6 +242,7 @@ function IngredientsSection({ ingredients }: { ingredients: Ingredient[] }) {
 }
 
 function InstructionsSection({ instructions }: { instructions: string[] }) {
+  const styles = makeStyles();
   return (
     <View style={[styles.section, styles.instructionsSection]}>
       <View style={styles.sectionHeading}>
@@ -217,7 +265,7 @@ function InstructionsSection({ instructions }: { instructions: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles() { return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: theme.colors.canvas,
@@ -343,6 +391,28 @@ const styles = StyleSheet.create({
   instructionsSection: {
     marginTop: theme.spacing.mdPlus,
   },
+  linksSection: {
+    padding: theme.spacing.mdLarge,
+    marginTop: theme.spacing.mdPlus,
+    marginBottom: theme.spacing.xl,
+    backgroundColor: theme.colors.paper,
+    borderRadius: theme.radius.card,
+  },
+  recipeLink: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.line,
+    marginTop: theme.spacing.sm,
+  },
+  recipeLinkText: {
+    flex: 1,
+    color: theme.colors.primary,
+    fontSize: theme.typography.size.body,
+    fontWeight: theme.typography.weight.semibold,
+  },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -414,4 +484,4 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.body,
     fontWeight: theme.typography.weight.heavy,
   },
-});
+}); }

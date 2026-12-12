@@ -22,8 +22,15 @@ const favouritesSlice = createSlice({
 
       state.push(action.payload);
     },
+    setFavouriteState(state, action: PayloadAction<{ meal: MealSummary; saved: boolean }>) {
+      const exists = state.some((meal) => meal.idMeal === action.payload.meal.idMeal);
+      if (action.payload.saved && !exists) state.push(action.payload.meal);
+      if (!action.payload.saved && exists) {
+        return state.filter((meal) => meal.idMeal !== action.payload.meal.idMeal);
+      }
+    },
   },
 });
 
-export const { hydrateFavourites, toggleFavourite } = favouritesSlice.actions;
+export const { hydrateFavourites, toggleFavourite, setFavouriteState } = favouritesSlice.actions;
 export default favouritesSlice.reducer;

@@ -28,7 +28,7 @@ export const loadSearchResults = createAsyncThunk(
 );
 
 const initialState: SearchState = {
-  categories: ['Chicken', 'Seafood', 'Vegetarian', 'Dessert'],
+  categories: ['All', 'Chicken', 'Seafood', 'Vegetarian', 'Dessert'],
   categoriesLoading: false,
   meals: [],
   mealsLoading: true,
@@ -48,7 +48,7 @@ const searchSlice = createSlice({
       .addCase(loadCategories.fulfilled, (state, action) => {
         if (state.categoryRequestId !== action.meta.requestId) return;
 
-        state.categories = action.payload;
+        state.categories = ['All', ...new Set(action.payload.filter((category) => category !== 'All'))];
         state.categoriesLoading = false;
         state.categoryRequestId = undefined;
       })

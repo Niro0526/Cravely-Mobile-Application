@@ -15,9 +15,9 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import { toggleFavourite } from '../favourites/favouritesSlice';
+import { toggleFavouriteWithUndo } from '../favourites/toggleFavouriteWithUndo';
 import type { AppDispatch, RootState } from '../../store';
-import { theme } from '../../theme';
+import { applyThemeMode, theme } from '../../theme';
 import { debounce } from './debounce';
 import RecipeCard from './RecipeCard';
 import { loadCategories, loadSearchResults } from './searchSlice';
@@ -32,6 +32,9 @@ export default function SmartSearchScreen() {
   const searchState = useSelector((state: RootState) => state.search);
   const favourites = useSelector((state: RootState) => state.favourites);
   const user = useSelector((state: RootState) => state.auth.user);
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  applyThemeMode(themeMode);
+  const styles = makeStyles();
   const debouncedSearch = useMemo(
     () => debounce((value: string) => setQuery(value), 400),
     [],
@@ -72,7 +75,7 @@ export default function SmartSearchScreen() {
   }
 
   function toggleRecipeFavourite(meal: (typeof searchState.meals)[number]) {
-    dispatch(toggleFavourite(meal));
+    toggleFavouriteWithUndo(dispatch, meal, favourites.some((saved) => saved.idMeal === meal.idMeal));
   }
 
   return (
@@ -228,7 +231,7 @@ export default function SmartSearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles() { return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: theme.colors.canvas,
@@ -423,4 +426,4 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.size.small,
     fontWeight: theme.typography.weight.heavy,
   },
-});
+}); }

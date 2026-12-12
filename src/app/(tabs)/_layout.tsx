@@ -1,10 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { theme } from '../../theme';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store';
+import { applyThemeMode, theme } from '../../theme';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  applyThemeMode(themeMode);
 
   return (
     <Tabs
@@ -26,18 +30,27 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="home" size={size} color={String(color)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="search"
         options={{
-          title: 'Discover',
+          title: 'Search',
           tabBarIcon: ({ color, size }) => (
-            <Feather name="compass" size={size} color={String(color)} />
+            <Feather name="search" size={size} color={String(color)} />
           ),
         }}
       />
       <Tabs.Screen
         name="favourites"
         options={{
-          title: 'Favourites',
+          title: 'Saved',
           tabBarIcon: ({ color, size }) => (
             <Feather name="heart" size={size} color={String(color)} />
           ),
@@ -46,7 +59,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="account"
         options={{
-          title: 'Account',
+          title: 'You',
           tabBarIcon: ({ color, size }) => (
             <Feather name="user" size={size} color={String(color)} />
           ),

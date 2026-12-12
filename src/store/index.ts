@@ -3,6 +3,8 @@ import authReducer from '../features/auth/authSlice';
 import favouritesReducer from '../features/favourites/favouritesSlice';
 import recipeReducer from '../features/recipe/recipeSlice';
 import searchReducer from '../features/search/searchSlice';
+import favouriteToastReducer from '../features/favourites/favouriteToastSlice';
+import settingsReducer from '../features/settings/settingsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -10,6 +12,8 @@ export const store = configureStore({
     favourites: favouritesReducer,
     search: searchReducer,
     recipe: recipeReducer,
+    favouriteToast: favouriteToastReducer,
+    settings: settingsReducer,
   },
 });
 

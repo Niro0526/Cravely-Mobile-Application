@@ -3,6 +3,7 @@ import type { MealSummary } from '../features/search/types';
 export type MealDetails = MealSummary & {
   strInstructions?: string;
   strTags?: string;
+  strSource?: string;
   strYoutube?: string;
   [key: string]: string | undefined;
 };
@@ -62,12 +63,25 @@ export async function fetchMeals(
   signal?: AbortSignal,
 ): Promise<MealSummary[]> {
   const normalizedQuery = query.trim();
+  if (!normalizedQuery && category === 'All') {
+    const categories = await fetchCategories(signal);
+    const batches = await Promise.all(categories.map(async (item) => {
+      const data = await get<MealListResponse>(`filter.php?c=${encodeURIComponent(item)}`, signal);
+      return data.meals ?? [];
+    }));
+    return uniqueMeals(batches.flat());
+  }
+
   const endpoint = normalizedQuery
     ? `search.php?s=${encodeURIComponent(normalizedQuery)}`
     : `filter.php?c=${encodeURIComponent(category)}`;
   const data = await get<MealListResponse>(endpoint, signal);
 
   return filterMeals(data.meals ?? [], category, normalizedQuery);
+}
+
+function uniqueMeals(meals: MealSummary[]): MealSummary[] {
+  return Array.from(new Map(meals.map((meal) => [meal.idMeal, meal])).values());
 }
 
 export async function fetchMealDetails(

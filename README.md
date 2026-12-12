@@ -18,17 +18,19 @@ Registration sends the required simulated `POST /users/add` request to DummyJSON
 - SecureStore token storage, cleared on sign out.
 - Account tab with the signed-in user's profile and sign-out control.
 - Debounced recipe search with category chips and loading, error, retry, and empty states.
+- Home and Smart Search category filters include **All**; Home loads recipes across every API category when selected.
 - Recipe details loaded by recipe ID, including ingredients and cooking instructions.
 - Save or remove recipes from Discover, Details, and Favourites.
 - Favourites persist across app restarts using AsyncStorage.
 - A Reanimated heart scale animation plays when saving or removing a favourite from recipe cards or details.
+- Recipe Details always provides a recipe source and a YouTube link, with useful fallbacks when the API has no link for a meal.
 - Warm orange branding with shared theme tokens and accessible touch targets.
 
 ## Architecture
 
 | Area | Implementation |
 | --- | --- |
-| Navigation | Expo Router; `/` is the auth screen, tabs contain Discover, Favourites, and Account, and `/recipe/[id]` is the details route. |
+| Navigation | Expo Router; `/` is the auth screen, bottom tabs are Home, Search, Saved, and You, and `/recipe/[id]` is the details route. |
 | API and credentials | `src/api/auth.ts` handles DummyJSON login and simulated registration, plus device-local demo account login; `src/api/meals.ts` contains TheMealDB requests. |
 | State | Redux Toolkit feature slices hold the signed-in user, search results, recipe details, and favourites. `createAsyncThunk` handles recipe requests. |
 | Persistence | Expo SecureStore stores tokens and device-local demo credentials; AsyncStorage restores favourites. |
@@ -49,25 +51,24 @@ Registration sends the required simulated `POST /users/add` request to DummyJSON
 
 Phone captures from the app are included below. The Details screen still needs a screenshot captured from the running app.
 
-### Login and registration
-
-| Login | Registration |
-| --- | --- |
-| ![Cravely login screen](docs/screenshots/login.png) | ![Cravely account registration screen](docs/screenshots/registration.jpg) |
-
-### Home and Smart Search
-
-| Home: All recipes | Home: category selection |
-| --- | --- |
-| ![Home screen with All recipes selected](docs/screenshots/home-all.png) | ![Home screen with a recipe category selected](docs/screenshots/home-category.png) |
-
-![Smart Search with recent searches](docs/screenshots/smart-search.png)
-
-### Favourites, Account and Settings
-
-| Favourites | Account | Dark mode settings |
-| --- | --- | --- |
-| ![Saved recipes screen](docs/screenshots/favourites.png) | ![Cravely account profile screen](docs/screenshots/profile.jpg) | ![Dark mode settings screen](docs/screenshots/settings-dark.png) |
+<table>
+  <tr>
+    <td align="center" width="50%"><strong>Login</strong><br/><img src="docs/screenshots/login.png" alt="Cravely login screen" width="230" /></td>
+    <td align="center" width="50%"><strong>Registration</strong><br/><img src="docs/screenshots/registration.jpg" alt="Cravely account registration screen" width="230" /></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Home: All recipes</strong><br/><img src="docs/screenshots/home-all.png" alt="Home screen with All recipes selected" width="230" /></td>
+    <td align="center" width="50%"><strong>Home: category selection</strong><br/><img src="docs/screenshots/home-category.png" alt="Home screen with a recipe category selected" width="230" /></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Smart Search and recent searches</strong><br/><img src="docs/screenshots/smart-search.png" alt="Smart Search with recent searches" width="230" /></td>
+    <td align="center" width="50%"><strong>Favourites</strong><br/><img src="docs/screenshots/favourites.png" alt="Saved recipes screen" width="230" /></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><strong>Profile</strong><br/><img src="docs/screenshots/profile.jpg" alt="Cravely account profile screen" width="230" /></td>
+    <td align="center" width="50%"><strong>Settings: dark mode</strong><br/><img src="docs/screenshots/settings-dark.png" alt="Dark mode settings screen" width="230" /></td>
+  </tr>
+</table>
 
 ## Demo video
 

@@ -3,6 +3,8 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import FavouriteButton from '../favourites/FavouriteButton';
 import type { MealSummary } from './types';
 import { theme } from '../../theme';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store';
 
 type RecipeCardProps = {
   meal: MealSummary;
@@ -19,6 +21,9 @@ export default function RecipeCard({
   onToggle,
   onPress,
 }: RecipeCardProps) {
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  void themeMode;
+  const styles = makeStyles();
   const cardColor = index % 2 === 0 ? theme.colors.cardWarm : theme.colors.cardApricot;
   const favouriteLabel = saved
     ? `Remove ${meal.strMeal} from favourites`
@@ -55,7 +60,7 @@ export default function RecipeCard({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles() { return StyleSheet.create({
   card: {
     minHeight: 116,
     flexDirection: 'row',
@@ -108,4 +113,4 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.heartSurface,
     borderRadius: theme.radius.md,
   },
-});
+}); }

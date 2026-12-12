@@ -5,14 +5,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import RecipeCard from '../search/RecipeCard';
-import { toggleFavourite } from './favouritesSlice';
+import { toggleFavouriteWithUndo } from './toggleFavouriteWithUndo';
 import type { AppDispatch, RootState } from '../../store';
-import { theme } from '../../theme';
+import { applyThemeMode, theme } from '../../theme';
 
 export default function FavouritesScreen() {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
   const meals = useSelector((state: RootState) => state.favourites);
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  applyThemeMode(themeMode);
+  const styles = makeStyles();
 
   return (
     <View style={styles.screen}>
@@ -27,7 +30,7 @@ export default function FavouritesScreen() {
             meal={item}
             index={index}
             saved
-            onToggle={() => dispatch(toggleFavourite(item))}
+            onToggle={() => toggleFavouriteWithUndo(dispatch, item, true)}
             onPress={() => router.push(`/recipe/${item.idMeal}`)}
           />
         )}
@@ -37,6 +40,7 @@ export default function FavouritesScreen() {
 }
 
 function FavouritesHeader() {
+  const styles = makeStyles();
   return (
     <View style={styles.header}>
       <Text style={styles.eyebrow}>YOUR LITTLE COLLECTION</Text>
@@ -47,6 +51,7 @@ function FavouritesHeader() {
 }
 
 function EmptyFavourites() {
+  const styles = makeStyles();
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
@@ -60,7 +65,7 @@ function EmptyFavourites() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles() { return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: theme.colors.canvas,
@@ -120,4 +125,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: theme.spacing.xs,
   },
-});
+}); }
